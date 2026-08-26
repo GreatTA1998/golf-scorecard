@@ -5,6 +5,7 @@
 	import ScorecardView from '$lib/components/ScorecardView.svelte';
 	import { getGroupSession } from '$lib/group.svelte';
 	import { getMatchSession } from '$lib/match.svelte';
+	import { formatHandicap } from '$lib/players';
 	import { getPlayerSession } from '$lib/player.svelte';
 
 	const playerSession = getPlayerSession();
@@ -16,16 +17,22 @@
 	<title>Golf Scorecard</title>
 </svelte:head>
 
-<main class="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-5 py-10">
-	<section class="rounded-[2rem] border border-cream/10 bg-fairway/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-8">
-		{#if !matchSession.current && !groupSession.current}
-			<p class="text-sm font-semibold tracking-[0.2em] text-gold uppercase">Golf scorecard</p>
-		{/if}
-
+<main
+	class={[
+		'mx-auto flex min-h-dvh w-full max-w-xl flex-col px-5',
+		groupSession.current ? 'justify-start py-5' : 'justify-center py-10'
+	]}
+>
+	<section
+		class={[
+			'rounded-[2rem] border border-cream/10 bg-fairway/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-8',
+			groupSession.current && 'flex min-h-0 flex-1 flex-col overflow-hidden'
+		]}
+	>
 		{#if !playerSession.ready || !matchSession.ready || !groupSession.ready}
 			<p class="mt-6 text-cream/70">Loading…</p>
 		{:else if groupSession.current}
-			<div class="mt-3">
+			<div class="mt-3 flex min-h-0 flex-1 flex-col">
 				<ScorecardView group={groupSession.current} />
 			</div>
 		{:else if matchSession.current}
@@ -33,8 +40,14 @@
 				<GroupLobby match={matchSession.current} />
 			</div>
 		{:else if playerSession.current}
-			<h1 class="font-display mt-3 text-4xl font-medium text-cream">Pick a match</h1>
-			<p class="mt-2 mb-8 text-cream/70">Join one that's already going, or start a new round.</p>
+			<header class="mt-3 mb-8">
+				<h1 class="font-display text-4xl font-medium text-cream">Pick a match</h1>
+				<p class="mt-1.5 text-sm text-cream/55">
+					Playing as <span class="font-medium text-cream">{playerSession.current.name}</span>
+					<span class="text-cream/30" aria-hidden="true"> · </span>
+					HCP {formatHandicap(playerSession.current.handicap)}
+				</p>
+			</header>
 			<MatchLobby />
 		{:else}
 			<h1 class="font-display mt-3 text-4xl font-medium text-cream">Who's playing?</h1>

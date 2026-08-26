@@ -5,6 +5,7 @@ const UNIQUE_VIOLATION = '23505';
 
 export type Match = {
 	id: string;
+	name: string;
 	created_at: string;
 	status: 'active' | 'completed';
 	players: Player[];
@@ -12,6 +13,7 @@ export type Match = {
 
 type MatchRow = {
 	id: string;
+	name: string;
 	created_at: string;
 	status: string;
 	match_players: {
@@ -27,6 +29,7 @@ type MatchRow = {
 function coerceMatch(row: MatchRow): Match {
 	return {
 		id: row.id,
+		name: row.name,
 		created_at: row.created_at,
 		status: row.status as Match['status'],
 		players: row.match_players
@@ -38,6 +41,7 @@ function coerceMatch(row: MatchRow): Match {
 
 const matchSelect = `
 	id,
+	name,
 	created_at,
 	status,
 	match_players (
@@ -45,10 +49,6 @@ const matchSelect = `
 		players ( id, name, handicap )
 	)
 `;
-
-export function formatMatchTime(iso: string): string {
-	return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
 
 export async function listActiveMatches(): Promise<Match[]> {
 	const { data, error } = await supabase
@@ -73,10 +73,13 @@ export async function getMatch(id: string): Promise<Match | null> {
 	return data ? coerceMatch(data as MatchRow) : null;
 }
 
-export async function createMatch(playerId: string): Promise<Match> {
+export async function createMatch(playerId: string, name: string): Promise<Match> {
+	const trimmedName = name.trim();
+	if (!trimmedName) throw new Error('Match name is required');
+
 	const { data: match, error: matchError } = await supabase
 		.from('matches')
-		.insert({ created_by: playerId })
+		.insert({ created_by: playerId, name: trimmedName })
 		.select('id')
 		.single();
 

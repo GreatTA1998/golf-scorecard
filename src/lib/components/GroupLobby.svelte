@@ -114,45 +114,42 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<h1 class="font-display text-4xl font-medium text-cream">Pick a group</h1>
+	<div class="flex flex-col gap-1">
+		<h1 class="font-display text-4xl font-medium text-cream">{match.name}</h1>
+		<p class="text-sm text-cream/55">Confirm groups</p>
+	</div>
 
 	{#if loading}
 		<p class="text-sm text-cream/55">Loading…</p>
 	{:else}
-		<div class="grid grid-cols-2 gap-x-3 gap-y-4">
+		<div class="grid grid-cols-2 gap-3">
 			{#each groups as group (group.id)}
-				<div class="flex flex-col gap-1.5">
+				<button
+					class={[
+						'flex min-h-28 flex-col gap-1 rounded-2xl border px-4 py-3 text-left transition',
+						selectedGroupId === group.id
+							? 'border-gold bg-gold/15'
+							: 'border-cream/15 bg-cream/5 hover:border-gold/40'
+					]}
+					type="button"
+					onclick={() => selectGroup(group.id)}
+				>
 					<span class="text-sm font-semibold text-cream/70">{group.name}</span>
-					<button
-						class={[
-							'flex min-h-28 flex-col rounded-2xl border px-4 py-3 text-left transition',
-							selectedGroupId === group.id
-								? 'border-gold bg-gold/15'
-								: 'border-cream/15 bg-cream/5 hover:border-gold/40'
-						]}
-						type="button"
-						onclick={() => selectGroup(group.id)}
-					>
-						{#each boxNames(group) as name (`${group.id}-${name}`)}
-							<span class="font-semibold text-cream">{name}</span>
-						{:else}
-							<span class="text-sm text-cream/35">Empty</span>
-						{/each}
-					</button>
-				</div>
+					{#each boxNames(group) as name (`${group.id}-${name}`)}
+						<span class="font-semibold text-cream">{name}</span>
+					{/each}
+				</button>
 			{/each}
 
-			<div class="flex flex-col gap-1.5">
-				<button
-					class="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-dashed border-cream/25 bg-cream/5 px-4 py-3 text-cream/55 transition hover:border-gold/40 hover:bg-cream/10 hover:text-cream/80 disabled:cursor-not-allowed disabled:opacity-60"
-					type="button"
-					disabled={creating || !player}
-					onclick={() => void handleCreate()}
-				>
-					<span class="text-3xl leading-none">+</span>
-					<span class="mt-1 text-sm font-semibold">{creating ? 'Creating…' : 'New group'}</span>
-				</button>
-			</div>
+			<button
+				class="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-dashed border-cream/25 bg-cream/5 px-4 py-3 text-cream/55 transition hover:border-gold/40 hover:bg-cream/10 hover:text-cream/80 disabled:cursor-not-allowed disabled:opacity-60"
+				type="button"
+				disabled={creating || !player}
+				onclick={() => void handleCreate()}
+			>
+				<span class="text-3xl leading-none">+</span>
+				<span class="mt-1 text-sm font-semibold">{creating ? 'Creating…' : 'New group'}</span>
+			</button>
 		</div>
 	{/if}
 
@@ -166,7 +163,7 @@
 		disabled={!selectedGroup || confirming || !player}
 		onclick={() => void handleConfirm()}
 	>
-		{confirming ? 'Confirming…' : 'Confirm group'}
+		{confirming ? 'Confirming…' : 'Play'}
 	</button>
 
 	<button
