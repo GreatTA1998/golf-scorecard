@@ -106,3 +106,34 @@ export async function joinMatch(matchId: string, playerId: string): Promise<Matc
 	if (match.status !== 'active') throw new Error('Match is no longer active');
 	return match;
 }
+
+export async function updateMatchName(matchId: string, name: string): Promise<Match> {
+	const trimmedName = name.trim();
+	if (!trimmedName) throw new Error('Match name is required');
+
+	const { data, error } = await supabase
+		.from('matches')
+		.update({ name: trimmedName })
+		.eq('id', matchId)
+		.select('id')
+		.maybeSingle();
+
+	if (error) throw error;
+	if (!data) throw new Error('Match not found or update not permitted');
+
+	const match = await getMatch(matchId);
+	if (!match) throw new Error('Match not found');
+	return match;
+}
+
+export async function finishMatch(matchId: string): Promise<void> {
+	const { data, error } = await supabase
+		.from('matches')
+		.update({ status: 'completed' })
+		.eq('id', matchId)
+		.select('id')
+		.maybeSingle();
+
+	if (error) throw error;
+	if (!data) throw new Error('Match not found or update not permitted');
+}

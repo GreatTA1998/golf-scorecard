@@ -4,8 +4,14 @@ import { getGroup, type Group } from './groups';
 
 const STORAGE_KEY = 'golf-scorecard:group';
 
+type StoredGroup = {
+	id: string;
+	onScorecard: boolean;
+};
+
 export class GroupSession {
 	current = $state.raw<Group | null>(null);
+	onScorecard = $state(false);
 	ready = $state(false);
 
 	constructor() {
@@ -16,22 +22,56 @@ export class GroupSession {
 
 	select(group: Group) {
 		this.current = group;
-		if (browser) localStorage.setItem(STORAGE_KEY, group.id);
+		this.onScorecard = true;
+		this.persist();
+	}
+
+	leaveScorecard() {
+		this.onScorecard = false;
+		this.persist();
 	}
 
 	clear() {
 		this.current = null;
+		this.onScorecard = false;
 		if (browser) localStorage.removeItem(STORAGE_KEY);
 	}
 
-	private async restore() {
-		const groupId = browser ? localStorage.getItem(STORAGE_KEY) : null;
-		this.ready = true;
-		if (!groupId) return;
+	private persist() {
+		if (!browser || !this.current) return;
+		const stored: StoredGroup = { id: this.current.id, onScorecard: this.onScorecard };
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+	}
 
-		const group = await getGroup(groupId);
-		if (group) this.current = group;
-		else if (browser) localStorage.removeItem(STORAGE_KEY);
+	private async restore() {
+		const stored = browser ? this.readStored() : null;
+		this.ready = true;
+		if (!stored) return;
+
+		const group = await getGroup(stored.id);
+		if (group) {
+			this.current = group;
+			this.onScorecard = stored.onScorecard;
+		} else if (browser) {
+			localStorage.removeItem(STORAGE_KEY);
+		}
+	}
+
+	private readStored(): StoredGroup | null {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return null;
+
+		try {
+			const parsed = JSON.parse(raw) as StoredGroup | string;
+			if (typeof parsed === 'string') return { id: parsed, onScorecard: true };
+			if (typeof parsed.id === 'string') {
+				return { id: parsed.id, onScorecard: parsed.onScorecard !== false };
+			}
+		} catch {
+			return { id: raw, onScorecard: true };
+		}
+
+		return null;
 	}
 }
 

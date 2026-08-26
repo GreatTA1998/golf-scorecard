@@ -14,24 +14,42 @@ export type Database = {
 		Tables: {
 			group_players: {
 				Row: {
+					finalized_at: string | null;
 					group_id: string;
 					id: string;
 					joined_at: string;
 					player_id: string;
 				};
 				Insert: {
+					finalized_at?: string | null;
 					group_id: string;
 					id?: string;
 					joined_at?: string;
 					player_id: string;
 				};
 				Update: {
+					finalized_at?: string | null;
 					group_id?: string;
 					id?: string;
 					joined_at?: string;
 					player_id?: string;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: 'group_players_group_id_fkey';
+						columns: ['group_id'];
+						isOneToOne: false;
+						referencedRelation: 'groups';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'group_players_player_id_fkey';
+						columns: ['player_id'];
+						isOneToOne: false;
+						referencedRelation: 'players';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			groups: {
 				Row: {
@@ -55,7 +73,22 @@ export type Database = {
 					match_id?: string;
 					name?: string;
 				};
-				Relationships: [];
+				Relationships: [
+					{
+						foreignKeyName: 'groups_created_by_fkey';
+						columns: ['created_by'];
+						isOneToOne: false;
+						referencedRelation: 'players';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'groups_match_id_fkey';
+						columns: ['match_id'];
+						isOneToOne: false;
+						referencedRelation: 'matches';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 			match_players: {
 				Row: {
@@ -145,6 +178,51 @@ export type Database = {
 					name?: string;
 				};
 				Relationships: [];
+			};
+			scores: {
+				Row: {
+					created_at: string;
+					group_id: string;
+					hole: number;
+					id: string;
+					player_id: string;
+					strokes: number;
+					updated_at: string;
+				};
+				Insert: {
+					created_at?: string;
+					group_id: string;
+					hole: number;
+					id?: string;
+					player_id: string;
+					strokes: number;
+					updated_at?: string;
+				};
+				Update: {
+					created_at?: string;
+					group_id?: string;
+					hole?: number;
+					id?: string;
+					player_id?: string;
+					strokes?: number;
+					updated_at?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: 'scores_group_id_fkey';
+						columns: ['group_id'];
+						isOneToOne: false;
+						referencedRelation: 'groups';
+						referencedColumns: ['id'];
+					},
+					{
+						foreignKeyName: 'scores_player_id_fkey';
+						columns: ['player_id'];
+						isOneToOne: false;
+						referencedRelation: 'players';
+						referencedColumns: ['id'];
+					}
+				];
 			};
 		};
 		Views: {

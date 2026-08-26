@@ -1,5 +1,6 @@
 <script lang="ts">
 	import GroupLobby from '$lib/components/GroupLobby.svelte';
+	import MatchBreadcrumb from '$lib/components/MatchBreadcrumb.svelte';
 	import MatchLobby from '$lib/components/MatchLobby.svelte';
 	import PlayerRegister from '$lib/components/PlayerRegister.svelte';
 	import ScorecardView from '$lib/components/ScorecardView.svelte';
@@ -11,49 +12,50 @@
 	const playerSession = getPlayerSession();
 	const matchSession = getMatchSession();
 	const groupSession = getGroupSession();
+
+	function switchPlayer() {
+		groupSession.clear();
+		matchSession.clear();
+		playerSession.clear();
+	}
 </script>
 
 <svelte:head>
 	<title>Golf Scorecard</title>
 </svelte:head>
 
-<main
-	class={[
-		'mx-auto flex min-h-dvh w-full max-w-xl flex-col px-5',
-		groupSession.current ? 'justify-start py-5' : 'justify-center py-10'
-	]}
->
+<main class="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-5 py-10">
 	<section
-		class={[
-			'rounded-[2rem] border border-cream/10 bg-fairway/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-8',
-			groupSession.current && 'flex min-h-0 flex-1 flex-col overflow-hidden'
-		]}
+		class="rounded-[2rem] border border-cream/10 bg-fairway/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-8"
 	>
 		{#if !playerSession.ready || !matchSession.ready || !groupSession.ready}
 			<p class="mt-6 text-cream/70">Loading…</p>
-		{:else if groupSession.current}
-			<div class="mt-3 flex min-h-0 flex-1 flex-col">
-				<ScorecardView group={groupSession.current} />
-			</div>
-		{:else if matchSession.current}
-			<div class="mt-3">
-				<GroupLobby match={matchSession.current} />
-			</div>
 		{:else if playerSession.current}
-			<header class="mt-3 mb-8">
-				<h1 class="font-display text-4xl font-medium text-cream">Pick a match</h1>
-				<p class="mt-1.5 text-sm text-cream/55">
-					Playing as <span class="font-medium text-cream">{playerSession.current.name}</span>
-					<span class="text-cream/30" aria-hidden="true"> · </span>
-					HCP {formatHandicap(playerSession.current.handicap)}
-				</p>
-			</header>
-			<MatchLobby />
+			<div class="mt-3 flex flex-col gap-6">
+				<header class="flex items-center justify-between gap-4">
+					<MatchBreadcrumb />
+					<button
+						class="shrink-0 text-right text-sm text-cream/55 transition hover:text-cream/75"
+						type="button"
+						onclick={switchPlayer}
+					>
+						<span class="font-medium text-cream">{playerSession.current.name}</span>
+						<span class="text-cream/30" aria-hidden="true"> · </span>
+						差點 {formatHandicap(playerSession.current.handicap)}
+					</button>
+				</header>
+				{#if matchSession.current}
+					{#if groupSession.current && groupSession.onScorecard}
+						<ScorecardView group={groupSession.current} />
+					{:else}
+						<GroupLobby match={matchSession.current} />
+					{/if}
+				{:else}
+					<MatchLobby />
+				{/if}
+			</div>
 		{:else}
-			<h1 class="font-display mt-3 text-4xl font-medium text-cream">Who's playing?</h1>
-			<p class="mt-2 mb-8 text-cream/70">
-				Type your name. If it's already in the book, tap that profile. Otherwise we'll start a new one.
-			</p>
+			<h1 class="font-display mt-3 mb-8 text-4xl font-medium text-cream">Who's playing?</h1>
 			<PlayerRegister />
 		{/if}
 	</section>

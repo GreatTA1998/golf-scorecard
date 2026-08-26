@@ -9,6 +9,7 @@ export type Group = {
 	name: string;
 	created_at: string;
 	players: Player[];
+	finalizedPlayerIds: string[];
 };
 
 type GroupRow = {
@@ -18,6 +19,7 @@ type GroupRow = {
 	created_at: string;
 	group_players: {
 		player_id: string;
+		finalized_at: string | null;
 		players: {
 			id: string;
 			name: string;
@@ -35,7 +37,10 @@ function coerceGroup(row: GroupRow): Group {
 		players: row.group_players
 			.map((entry) => entry.players)
 			.filter((player): player is NonNullable<typeof player> => player !== null)
-			.map(coercePlayer)
+			.map(coercePlayer),
+		finalizedPlayerIds: row.group_players
+			.filter((entry) => entry.finalized_at)
+			.map((entry) => entry.player_id)
 	};
 }
 
@@ -46,6 +51,7 @@ const groupSelect = `
 	created_at,
 	group_players (
 		player_id,
+		finalized_at,
 		players ( id, name, handicap )
 	)
 `;
@@ -101,8 +107,21 @@ export async function joinGroup(groupId: string, playerId: string): Promise<Grou
 	return group;
 }
 
+export function playerGroup(groups: Group[], playerId: string): Group | null {
+	return groups.find((group) => group.players.some((player) => player.id === playerId)) ?? null;
+}
+
+export function isFinalized(group: Group, playerId: string): boolean {
+	return group.finalizedPlayerIds.includes(playerId);
+}
+
 export async function confirmGroup(matchId: string, groupId: string, playerId: string): Promise<Group> {
 	const groups = await listGroups(matchId);
+	const current = playerGroup(groups, playerId);
+	if (current && isFinalized(current, playerId)) {
+		throw new Error('Group is already finalized');
+	}
+
 	const otherGroupIds = groups.filter((group) => group.id !== groupId).map((group) => group.id);
 
 	if (otherGroupIds.length > 0) {
@@ -110,10 +129,31 @@ export async function confirmGroup(matchId: string, groupId: string, playerId: s
 			.from('group_players')
 			.delete()
 			.eq('player_id', playerId)
-			.in('group_id', otherGroupIds);
+			.in('group_id', otherGroupIds)
+			.is('finalized_at', null);
 
 		if (leaveError) throw leaveError;
 	}
 
 	return joinGroup(groupId, playerId);
+}
+
+export async function finalizeGroup(groupId: string, playerId: string): Promise<Group> {
+	const { error } = await supabase
+		.from('group_players')
+		.update({ finalized_at: new Date().toISOString() })
+		.eq('group_id', groupId)
+		.eq('player_id', playerId);
+
+	if (error) throw error;
+
+	const group = await getGroup(groupId);
+	if (!group) throw new Error('Group not found');
+	return group;
+}
+
+export async function deleteGroup(groupId: string): Promise<void> {
+	const { error } = await supabase.from('groups').delete().eq('id', groupId);
+
+	if (error) throw error;
 }
