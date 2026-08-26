@@ -145,48 +145,33 @@
 {#if scoringPlayer}
 	{@const score = playerScore(scoringPlayer.id)}
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center p-6"
 		role="dialog"
 		aria-modal="true"
-		aria-label="Enter score"
+		aria-label="Enter score for hole {selectedHole}"
 	>
 		<button
-			class="absolute inset-0 bg-black/70"
+			class="absolute inset-0 bg-black/75"
 			type="button"
 			aria-label="Close"
 			onclick={closeScoreEntry}
 		></button>
 
-		<div class="relative flex max-h-[90dvh] w-full max-w-md flex-col rounded-[2rem] bg-fairway p-6 sm:p-8">
-			<p class="text-sm font-semibold text-cream/60">
-				Hole {selectedHole} · {scoringPlayer.name}
-			</p>
-			<h2 class="font-display mt-2 text-4xl text-cream">Enter score</h2>
-
-			<div class="mt-8 grid flex-1 grid-cols-2 gap-4">
-				{#each scoreOptions as option (option)}
-					<button
-						class={[
-							'font-display flex min-h-32 items-center justify-center rounded-2xl text-6xl font-medium transition active:scale-[0.98]',
-							score === option
-								? 'bg-gold text-fairway-deep'
-								: 'bg-cream/10 text-cream hover:bg-gold/25'
-						]}
-						type="button"
-						onclick={() => setScore(scoringPlayer.id, option)}
-					>
-						{option}
-					</button>
-				{/each}
-			</div>
-
-			<button
-				class="mt-6 text-center text-sm font-semibold text-cream/55 transition hover:text-cream"
-				type="button"
-				onclick={closeScoreEntry}
-			>
-				Cancel
-			</button>
+		<div class="relative grid grid-cols-2 gap-8">
+			{#each scoreOptions as option (option)}
+				<button
+					class={[
+						'font-display flex h-24 w-24 items-center justify-center rounded-full text-4xl font-medium shadow-lg transition active:scale-95 sm:h-28 sm:w-28 sm:text-5xl',
+						score === option
+							? 'bg-gold text-fairway-deep'
+							: 'bg-cream/20 text-cream hover:bg-cream/30'
+					]}
+					type="button"
+					onclick={() => setScore(scoringPlayer.id, option)}
+				>
+					{option}
+				</button>
+			{/each}
 		</div>
 	</div>
 {/if}
